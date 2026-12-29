@@ -9,12 +9,13 @@ permissions:
   contents: write
   packages: write
 
-jobs:  
+jobs:
   release:
     # depending on default permission settings for your org (contents being read-only or read-write for workloads), you will have to add permissions
     # see: https://docs.github.com/en/actions/security-guides/automatic-token-authentication#modifying-the-permissions-for-the-github_token
     permissions:
       contents: write
+      packages: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -41,12 +42,21 @@ jobs:
           sudo mv yq /usr/local/bin/yq
           yq --version
 
+      # OCI references must be lowercase. The chart name is appended on push, resulting in
+      # ghcr.io/jellyfin/jellyfin-helm/jellyfin to not conflict with ghcr.io/jellyfin/jellyfin (which is the server image).
+      - name: Determine OCI registry URL
+        id: oci
+        run: echo "url=oci://ghcr.io/${GITHUB_REPOSITORY@L}" >> "$GITHUB_OUTPUT"
+
       - name: Run chart-releaser
         uses: helm/chart-releaser-action@92c6b97fa9f664492a2592e0d1d80bc6bf378957 # v1.9.0
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         with:
           config: .github/cr.yaml
+          oci_registry_url: ${{ steps.oci.outputs.url }}
+          oci_username: ${{ github.actor }}
+          oci_password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract chart metadata and format release notes
         id: release-notes
@@ -129,6 +139,12 @@ jobs:
 
           \`\`\`bash
           helm install my-jellyfin jellyfin/jellyfin --version ${CHART_VERSION}
+          \`\`\`
+
+          Or install it directly from the OCI registry, without adding a repository:
+
+          \`\`\`bash
+          helm install my-jellyfin oci://ghcr.io/jellyfin/jellyfin-helm/jellyfin --version ${CHART_VERSION}
           \`\`\`
 
           ## Upgrade

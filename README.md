@@ -44,6 +44,12 @@ To install a chart from this repository, use the following command:
 helm install <release-name> jellyfin/<chart-name>
 ```
 
+The charts are also published as OCI artifacts, which can be installed without adding the repository:
+
+```bash
+helm install <release-name> oci://ghcr.io/jellyfin/jellyfin-helm/<chart-name>
+```
+
 ### 3. Customize Installation
 
 You can customize the installation by passing in custom values via the `--set` flag or by using a `values.yaml` file:
